@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Advancing Nigeria NewsHub brings you news from Nigeria and around the world.">
+<meta name="theme-color" content="#101b31">
+<title>Advancing Nigeria NewsHub</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f8;color:#172033}
+header{background:#101b31;color:white;padding:22px}
+.logo{font-size:27px;font-weight:900}
+.logo span{color:#ff4050}
+.tagline{color:#bdc8da;margin-top:8px}
+.breaking{background:#e8293c;color:white;padding:14px;display:flex;gap:15px;align-items:center}
+.breaking strong{background:#101b31;padding:8px;border-radius:5px}
+nav{display:flex;gap:8px;overflow:auto;background:white;padding:12px}
+nav button{border:0;background:#e9edf3;padding:12px 17px;border-radius:22px;white-space:nowrap;cursor:pointer}
+nav button.active{background:#e8293c;color:white}
+.hero{margin:15px;padding:30px;border-radius:15px;background:linear-gradient(120deg,#101b31,#294a78,#e8293c);color:white}
+.hero h1{font-size:38px}
+main{padding:15px}
+.search{display:flex;gap:10px;margin:20px 0}
+.search input{flex:1;min-width:0;padding:14px;border:1px solid #ddd;border-radius:8px;font-size:16px}
+.search button,.read{background:#101b31;color:white;border:0;border-radius:7px;padding:12px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.card{background:white;border-radius:12px;overflow:hidden;box-shadow:0 3px 12px #0001}
+.card img{width:100%;height:200px;object-fit:cover}
+.cardbody{padding:18px}
+.cat{color:#e8293c;font-size:12px;font-weight:bold;text-transform:uppercase}
+.card h3{line-height:1.4}
+.card p{line-height:1.6;color:#657084}
+.read{margin-top:10px}
+footer{background:#101b31;color:white;text-align:center;padding:30px;margin-top:30px}
+.small{font-size:12px;color:#bbc5d6}
+#status{color:#687386;margin-bottom:15px}
+a{color:#e8293c}
+@media(max-width:600px){.hero h1{font-size:28px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo"><span>ADVANCING NIGERIA</span> NEWSHUB</div>
+  <div class="tagline">Nigeria's news. Nigeria's voice. Nigeria's future.</div>
+</header>
+
+<div class="breaking">
+  <strong>BREAKING</strong>
+  <span id="breakingText">Loading latest headlines...</span>
+</div>
+
+<nav>
+  <button class="active" data-cat="All">Home</button>
+  <button data-cat="World">World</button>
+  <button data-cat="Nigeria">Nigeria</button>
+  <button data-cat="Politics">Politics</button>
+  <button data-cat="Sports">Sports</button>
+  <button data-cat="Tech">Tech</button>
+  <button data-cat="Entertainment">Entertainment</button>
+</nav>
+
+<section class="hero">
+  <h1>Stay informed.<br>Stay ahead.</h1>
+  <p>Discover headlines and stories from Nigeria and around the world.</p>
+</section>
+
+<main>
+  <h2>Latest News</h2>
+
+  <div class="search">
+    <input id="search" placeholder="Search headlines..." />
+    <button id="searchBtn">Search</button>
+  </div>
+
+  <div id="status">Connecting to news sources...</div>
+  <div class="grid" id="news"></div>
+</main>
+
+<footer>
+  <div class="logo"><span>ADVANCING NIGERIA</span> NEWSHUB</div>
+  <p>Nigeria's news. Nigeria's voice. Nigeria's future.</p>
+  <p class="small">Headlines provided by external news publishers.</p>
+</footer>
+
+<script>
+const feeds=[
+ {source:"BBC",cat:"World",url:"https://feeds.bbci.co.uk/news/world/rss.xml"},
+ {source:"BBC",cat:"Nigeria",url:"https://feeds.bbci.co.uk/news/world/africa/rss.xml"},
+ {source:"BBC",cat:"Politics",url:"https://feeds.bbci.co.uk/news/politics/rss.xml"},
+ {source:"BBC",cat:"Tech",url:"https://feeds.bbci.co.uk/news/technology/rss.xml"},
+ {source:"BBC",cat:"Sports",url:"https://feeds.bbci.co.uk/sport/rss.xml"},
+ {source:"BBC",cat:"Entertainment",url:"https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"},
+ {source:"Al Jazeera",cat:"World",url:"https://www.aljazeera.com/xml/rss/all.xml"},
+ {source:"Guardian",cat:"World",url:"https://www.theguardian.com/world/rss"}
+];
+
+let stories=[];
+let category="All";
+
+const grid=document.getElementById("news");
+const search=document.getElementById("search");
+const status=document.getElementById("status");
+
+function safe(text){
+ return String(text||"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function render(){
+ const term=search.value.toLowerCase();
+
+ const list=stories.filter(s=>{
+  const categoryMatch=category==="All"||s.cat===category;
+  const searchMatch=(s.title+" "+s.desc+" "+s.cat+" "+s.source).toLowerCase().includes(term);
+  return categoryMatch&&searchMatch;
+ });
+
+ if(!list.length){
+  grid.innerHTML="<p>No matching news found.</p>";
+  return;
+ }
+
+ grid.innerHTML=list.map(s=>`
+  <article class="card">
+   ${s.image?`<img src="${safe(s.image)}" alt="" loading="lazy">`:""}
+   <div class="cardbody">
+    <span class="cat">${safe(s.cat)} · ${safe(s.source)}</span>
+    <h3>${safe(s.title)}</h3>
+    <p>${safe(s.desc)}</p>
+    <button class="read" onclick="openStory('${encodeURIComponent(s.link)}')">Read Original Story ↗</button>
+   </div>
+  </article>
+ `).join("");
+}
+
+function openStory(encoded){
+ window.open(decodeURIComponent(encoded),"_blank","noopener");
+}
+
+async function load(){
+ grid.innerHTML="";
+ status.textContent="Loading headlines...";
+
+ const results=await Promise.allSettled(feeds.map(async f=>{
+  const api="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(f.url);
+  const res=await fetch(api);
+  if(!res.ok)throw Error("Feed failed");
+  const data=await res.json();
+  if(data.status!=="ok")throw Error("Feed failed");
+
+  return data.items.map(item=>{
+   const temp=document.createElement("div");
+   temp.innerHTML=item.description||"";
+   return{
+    title:item.title||"",
+    desc:temp.textContent.trim(),
+    link:item.link||"",
+    image:item.thumbnail||item.enclosure?.link||"",
+    cat:f.cat,
+    source:f.source,
+    date:item.pubDate||""
+   };
+  });
+ }));
+
+ stories=results.filter(r=>r.status==="fulfilled").flatMap(r=>r.value);
+ stories.sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+ if(!stories.length){
+  status.textContent="News feeds could not load. Check your connection or try again.";
+  grid.innerHTML="<button onclick='load()'>Retry</button>";
+  return;
+ }
+
+ document.getElementById("breakingText").textContent=stories[0].title;
+ status.textContent=stories.length+" headlines loaded. Some feeds may be unavailable.";
+ render();
+}
+
+document.querySelectorAll("nav button").forEach(btn=>{
+ btn.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  category=btn.dataset.cat;
+  render();
+ };
+});
+
+document.getElementById("searchBtn").onclick=render;
+search.oninput=render;
+
+load();
+setInterval(load,300000);
+</script>
+
+</body>
+</html>
